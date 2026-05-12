@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>소환 시스템 시뮬레이터</title>
+    <style>
+        body { font-family: 'Malgun Gothic', sans-serif; background-color: #f0f0f0; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .phone-container { width: 360px; height: 640px; background-color: #333; border-radius: 20px; box-shadow: 0 10px 20px rgba(0,0,0,0.3); overflow: hidden; position: relative; color: white; display: flex; flex-direction: column; }
+        .header { background-color: #222; padding: 15px; display: flex; justify-content: space-between; font-weight: bold; font-size: 14px; }
+        .resource-group { display: flex; gap: 10px; }
+        .resource { background: rgba(255,255,255,0.1); padding: 5px 10px; border-radius: 10px; }
+        
+        .content { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; text-align: center; }
+        .button-container { display: flex; gap: 10px; position: absolute; bottom: 30px; width: 100%; justify-content: center; padding: 0 10px; box-sizing: border-box; }
+        
+        button { border: none; padding: 10px 0; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; width: 100px; font-size: 14px; }
+        button:disabled { background-color: #666 !important; color: #aaa !important; cursor: not-allowed; }
+        
+        .btn-ticket { background-color: #4a90e2; color: white; }
+        .btn-ruby { background-color: #e24a4a; color: white; }
+        
+        .admin-panel { margin-top: 20px; background: white; padding: 15px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 360px; box-sizing: border-box;}
+        .admin-panel h3 { margin-top: 0; font-size: 16px; }
+        .admin-panel button { width: auto; padding: 8px 15px; background: #ddd; color: #333; margin: 5px; }
+        
+        .screen { display: none; width: 100%; height: 100%; }
+        .screen.active { display: flex; flex-direction: column; }
+        
+        .back-btn { margin-top: 20px; background: #555; color: white; width: auto; padding: 10px 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="phone-container">
+        <div class="header">
+            <div>소환 규칙 시뮬레이터</div>
+            <div class="resource-group">
+                <div class="resource">💎 <span id="val-ruby">0</span></div>
+                <div class="resource">🎫 <span id="val-ticket">0</span></div>
+            </div>
+        </div>
+
+        <div id="screen-main" class="screen active">
+            <div class="content">
+                <h2>캐릭터 소환</h2>
+                <p>버튼을 눌러 소환하세요.</p>
+            </div>
+            <div class="button-container" id="main-buttons">
+                </div>
+        </div>
+
+        <div id="screen-result" class="screen">
+            <div class="content">
+                <h2>소환 결과</h2>
+                <p id="result-text">N회 소환 완료!</p>
+                <button class="back-btn" onclick="goToMain()">메인으로 돌아가기</button>
+            </div>
+            <div class="button-container" id="result-buttons">
+                </div>
+        </div>
+    </div>
+
+    <div class="admin-panel">
+        <h3>관리자 패널 (재화 추가)</h3>
+        <button onclick="addResource('ticket', 10)">소환권 10개 추가</button>
+        <button onclick="addResource('ticket', 100)">소환권 100개 추가</button>
+        <button onclick="addResource('ruby', 100)">루비 100개 추가</button>
+        <button onclick="addResource('ruby', 1000)">루비 1000개 추가</button>
+        <button onclick="addResource('ruby', 10000)">루비 10000개 추가</button>
+        <button onclick="resetResource()">초기화</button>
+    </div>
+
+    <script>
+        // 초기 상태
+        let resources = { ticket: 0, ruby: 0 };
+        const costs = {
+            1: { ticket: 1, ruby: 100 },
+            10: { ticket: 10, ruby: 1000 },
+            30: { ticket: 30, ruby: 3000 }
+        };
+
+        // UI 업데이트
+        function updateUI() {
+            document.getElementById('val-ticket').innerText = resources.ticket;
+            document.getElementById('val-ruby').innerText = resources.ruby;
+            renderMainButtons();
+        }
+
+        // 재화 추가
+        function addResource(type, amount) {
+            resources[type] += amount;
+            updateUI();
+        }
+
+        // 재화 초기화
+        function resetResource() {
+            resources = { ticket: 0, ruby: 0 };
+            updateUI();
+        }
+
+        // 버튼 상태 판별 로직
+        function getButtonProps(count) {
+            const cost = costs[count];
+            if (resources.ticket >= cost.ticket) {
+                return { type: 'ticket', text: `🎫 ${cost.ticket}`, disabled: false, class: 'btn-ticket' };
+            } else if (resources.ruby >= cost.ruby) {
+                return { type: 'ruby', text: `💎 ${cost.ruby}`, disabled: false, class: 'btn-ticket' };
+            } else {
+                return { type: 'ruby', text: `💎 ${cost.ruby}`, disabled: true, class: 'btn-ruby' };
+            }
+        }
+
+        // 단일 버튼 HTML 생성
+        function createButtonHTML(count) {
+            const props = getButtonProps(count);
+            const disabledAttr = props.disabled ? 'disabled' : '';
+            return `<button class="${props.class}" ${disabledAttr} onclick="doSummon(${count})">
+                        <div>${count}회</div>
+                        <div>${props.text}</div>
+                    </button>`;
+        }
+
+        // 메인 화면 버튼 렌더링
+        function renderMainButtons() {
+            const container = document.getElementById('main-buttons');
+            container.innerHTML = createButtonHTML(1) + createButtonHTML(10) + createButtonHTML(30);
+        }
+
+        // 소환 실행
+        function doSummon(count) {
+            const props = getButtonProps(count);
+            if (props.disabled) return;
+
+            // 재화 차감
+            if (props.type === 'ticket') resources.ticket -= costs[count].ticket;
+            else resources.ruby -= costs[count].ruby;
+            
+            updateUI();
+
+            // 결과 화면으로 이동 및 버튼 세팅
+            document.getElementById('result-text').innerText = `${count}회 소환을 완료했습니다!`;
+            
+            let leftBtnCount, rightBtnCount;
+            rightBtnCount = count;
+
+            if (count === 30) {
+                leftBtnCount = 10;
+            } else if (count === 10) {
+                leftBtnCount = 1;
+            } else if (count === 1) {
+                leftBtnCount = 1; 
+                rightBtnCount = 10; 
+            }
+
+            const resContainer = document.getElementById('result-buttons');
+            resContainer.innerHTML = createButtonHTML(leftBtnCount) + createButtonHTML(rightBtnCount);
+
+            document.getElementById('screen-main').classList.remove('active');
+            document.getElementById('screen-result').classList.add('active');
+        }
+
+        // 메인으로 돌아가기
+        function goToMain() {
+            document.getElementById('screen-result').classList.remove('active');
+            document.getElementById('screen-main').classList.add('active');
+            updateUI();
+        }
+
+        // 초기 실행
+        updateUI();
+    </script>
+</body>
+</html>
